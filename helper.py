@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 from snowflake.snowpark import Session
 from langchain_core.tools import tool
 from langchain_experimental.utilities import PythonREPL
-from typing import Annotated, Literal, Optional, List, Dict, Any, Type
+from typing import Annotated, Literal, Optional, List, Dict, Type
 from trulens.otel.semconv.trace import SpanAttributes
 from trulens.core.otel.instrument import instrument
 from snowflake.core import Root
@@ -36,9 +36,8 @@ from pydantic import BaseModel, PrivateAttr
 from langchain_openai import ChatOpenAI
 from langchain_tavily import TavilySearch
 from langchain.schema import HumanMessage
-from langgraph.graph import MessagesState, START, StateGraph, END
+from langgraph.graph import MessagesState, END
 from langgraph.types import Command
-from langgraph.prebuilt import create_react_agent
 from trulens.core import Feedback
 from trulens.core.feedback.selector import Selector
 from trulens.providers.openai import OpenAI
@@ -70,7 +69,6 @@ class State(MessagesState):
 MAX_REPLANS = 2
 
 # Create a Snowflake session
-
 snowflake_connection_parameters = {
     "account": os.getenv("SNOWFLAKE_ACCOUNT"),
     "user": os.getenv("SNOWFLAKE_USER"),
@@ -79,11 +77,12 @@ snowflake_connection_parameters = {
     "schema": os.getenv("SNOWFLAKE_SCHEMA"),
     "role": os.getenv("SNOWFLAKE_ROLE"),
     "warehouse": os.getenv("SNOWFLAKE_WAREHOUSE"),
+
 }
 
-# snowpark_session = Session.builder.configs(
-#     snowflake_connection_parameters
-# ).create(), ""
+snowpark_session = Session.builder.configs(
+    snowflake_connection_parameters
+).create()
 
 # create a python repl tool for importing in the lessons
 repl = PythonREPL()
@@ -307,7 +306,7 @@ class CortexAgentTool:
 
         return text, citations, sql, results_str
 
-# cortex_agent_tool = CortexAgentTool(session=snowpark_session)
+cortex_agent_tool = CortexAgentTool(session=snowpark_session)
 
 from langgraph.prebuilt import create_react_agent
 from helper import agent_system_prompt
@@ -316,35 +315,35 @@ from langchain_openai import ChatOpenAI
 llm = ChatOpenAI(model="gpt-4o")
 
 
-# cortex_agent = create_react_agent(llm, tools=[cortex_agent_tool.run], prompt=agent_system_prompt(f"""
-#         You are the Researcher. You can answer questions
-#         using customer deal data along with meeting notes.
-#         Do not take any further action.
-#     """))
+cortex_agent = create_react_agent(llm, tools=[cortex_agent_tool.run], prompt=agent_system_prompt(f"""
+        You are the Researcher. You can answer questions
+        using customer deal data along with meeting notes.
+        Do not take any further action.
+    """))
 
-# @instrument(
-#     span_type=SpanAttributes.SpanType.RETRIEVAL,
-#     attributes=lambda ret, exception, *args, **kwargs: {
-#         SpanAttributes.RETRIEVAL.QUERY_TEXT: args[0].get("agent_query") if args[0].get("agent_query") else None,
-#         SpanAttributes.RETRIEVAL.RETRIEVED_CONTEXTS: [
-#             ret.update["messages"][-1].content
-#         ] if hasattr(ret, "update") else "No tool call",
-#     },
-# )
-# def cortex_agents_research_node(
-#     state: State,
-# ) -> Command[Literal["executor"]]:
-#     query = state.get("agent_query", state.get("user_query", ""))
-#     # Call the tool with the string query
-#     agent_response = cortex_agent.invoke({"messages":query})
-#     # Compose a message content string with all results new HumanMessage with the result
-#     new_message = HumanMessage(content=agent_response['messages'][-1].content, name="cortex_researcher")
-#     # Append to the message history
-#     goto = "executor"
-#     return Command(
-#         update={"messages": [new_message]},
-#         goto=goto,
-#     )
+@instrument(
+    span_type=SpanAttributes.SpanType.RETRIEVAL,
+    attributes=lambda ret, exception, *args, **kwargs: {
+        SpanAttributes.RETRIEVAL.QUERY_TEXT: args[0].get("agent_query") if args[0].get("agent_query") else None,
+        SpanAttributes.RETRIEVAL.RETRIEVED_CONTEXTS: [
+            ret.update["messages"][-1].content
+        ] if hasattr(ret, "update") else "No tool call",
+    },
+)
+def cortex_agents_research_node(
+    state: State,
+) -> Command[Literal["executor"]]:
+    query = state.get("agent_query", state.get("user_query", ""))
+    # Call the tool with the string query
+    agent_response = cortex_agent.invoke({"messages":query})
+    # Compose a message content string with all results new HumanMessage with the result
+    new_message = HumanMessage(content=agent_response['messages'][-1].content, name="cortex_researcher")
+    # Append to the message history
+    goto = "executor"
+    return Command(
+        update={"messages": [new_message]},
+        goto=goto,
+    )
 
 
 # ## Create Web Search Agent

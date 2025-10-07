@@ -1,8 +1,11 @@
 ../requirements.txt
 # --- Core Python utilities ---
+numpy>=1.26.0
+ipython~=9.6.0
+pandas
 python-dotenv>=1.0.1
 pydantic>=2.7.0
-numpy>=1.26.0
+
 
 # --- LangChain ecosystem ---
 langchain>=0.3.0,<0.4.0
@@ -20,6 +23,7 @@ pygraphviz # needed for graph.draw() or visualize()
 tavily-python>=0.3.1   # sometimes required alongside langchain-tavily
 
 # --- Snowflake integration ---
+snowflake~=1.8.0
 snowflake-snowpark-python>=1.20.0
 snowflake-core>=0.5.0  # includes snowflake.core & cortex submodules
 
@@ -33,3 +37,4 @@ openai>=1.42.0
 
 # --- Type hints & static checking (optional dev deps) ---
 typing-extensions>=4.8.0
+prompts~=0.0.1
