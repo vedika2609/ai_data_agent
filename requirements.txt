@@ -1,0 +1,35 @@
+../requirements.txt
+# --- Core Python utilities ---
+python-dotenv>=1.0.1
+pydantic>=2.7.0
+numpy>=1.26.0
+
+# --- LangChain ecosystem ---
+langchain>=0.3.0,<0.4.0
+langchain-core>=0.3.0
+langchain-community>=0.2.0
+langchain-experimental>=0.0.60
+langchain-openai>=0.2.0
+langchain-tavily>=0.1.0
+
+# --- LangGraph (stateful LLM orchestration) ---
+langgraph>=0.2.34
+pygraphviz # needed for graph.draw() or visualize()
+
+# --- Search / data tools ---
+tavily-python>=0.3.1   # sometimes required alongside langchain-tavily
+
+# --- Snowflake integration ---
+snowflake-snowpark-python>=1.20.0
+snowflake-core>=0.5.0  # includes snowflake.core & cortex submodules
+
+# --- LLM evaluation / observability ---
+trulens>=1.0.0
+trulens-providers-openai>=1.0.0
+opentelemetry-api>=1.24.0
+
+# --- OpenAI provider ---
+openai>=1.42.0
+
+# --- Type hints & static checking (optional dev deps) ---
+typing-extensions>=4.8.0
