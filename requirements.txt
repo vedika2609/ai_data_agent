@@ -29,6 +29,8 @@ snowflake-core>=0.5.0  # includes snowflake.core & cortex submodules
 
 # --- LLM evaluation / observability ---
 trulens>=1.0.0
+trulens-apps-langchain
+trulens-apps-langgraph
 trulens-providers-openai>=1.0.0
 opentelemetry-api>=1.24.0
 
